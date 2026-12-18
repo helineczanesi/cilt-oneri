@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cilt analizi ürün önerisi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#ffffff;--ink:#1d1615;--mute:#6d605b;--blush:#f8e6dc;--blush2:#efd0c0;--line:#eadcd5;--red:#c4211a;--on:#ffffff;--card:#ffffff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+h1,h2,h3{font-family:Outfit,Inter,sans-serif;font-weight:600;line-height:1.05;margin:0}
+h1{font-size:clamp(28px,4vw,40px)}
+h2{font-size:clamp(24px,3vw,34px)}
+h3{font-size:20px}
+p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+input,select,textarea{font-size:16px;background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;min-height:44px;width:100%}
+textarea{min-height:160px;font-family:ui-monospace,Menlo,monospace;font-size:14px}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.mute{color:var(--mute)}
+.small{font-size:14px}
+.btn{min-height:44px;padding:0 18px;border-radius:999px;border:1.5px solid var(--ink);background:transparent;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;text-decoration:none;color:var(--ink)}
+.btn.p{background:var(--red);border-color:var(--red);color:var(--on)}
+.btn.sm{min-height:36px;padding:0 14px;font-size:14px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.link{border:0;padding:0 6px;text-decoration:underline;font-weight:500}
+.hdr{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:8px max(4vw,16px);border-bottom:1px solid var(--line);background:var(--bg);position:sticky;top:0;z-index:5}
+.brand{display:flex;align-items:center;gap:10px;font:600 18px/1.1 Outfit,sans-serif;margin-right:auto}
+.brand svg{flex:none}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav a{padding:10px 16px;border-radius:999px;text-decoration:none;color:var(--ink);font-weight:500}
+nav a[aria-current=page]{background:var(--ink);color:var(--bg)}
+main{flex:1}
+main[hidden]{display:none}
+.band{padding:clamp(24px,4vw,48px) max(4vw,16px);max-width:1240px;margin:0 auto;width:100%}
+
+/* analiz */
+#v-analiz{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}
+#v-analiz>section{padding:clamp(24px,4vw,44px) max(4vw,16px)}
+.out{background:var(--blush)}
+@media(max-width:880px){#v-analiz{grid-template-columns:minmax(0,1fr)}}
+.lead{margin:10px 0 20px;max-width:52ch}
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:18px}
+.seg{display:inline-flex;flex-wrap:wrap;border:1.5px solid var(--line);border-radius:22px;padding:3px;gap:2px;background:var(--card)}
+.seg input{position:absolute;opacity:0;width:1px;height:1px}
+.seg label{min-height:40px;min-width:60px;padding:0 12px;display:grid;place-items:center;border-radius:999px;font-size:14px;cursor:pointer;user-select:none}
+.seg input:checked+label{background:var(--ink);color:var(--bg);font-weight:600}
+.seg input[value="2"]:checked+label{background:var(--blush2);color:var(--ink)}
+.seg input[value="3"]:checked+label{background:var(--red);color:var(--on)}
+.seg input:focus-visible+label{outline:3px solid var(--red);outline-offset:1px}
+.types{margin-bottom:8px}
+.types .seg input:checked+label{background:var(--ink);color:var(--bg)}
+.lbl{font-weight:600;margin:0 0 8px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 16px;padding:10px 0;border-bottom:1px solid var(--line)}
+.row .ch{font-size:13px;color:var(--mute)}
+.grp{margin:22px 0 2px;font-size:15px;font-weight:700}
+.seg.g label{min-width:48px}
+.seg.g input[value="4"]:checked+label{background:var(--red);color:var(--on)}
+#printSheet{display:none}
+@media print{body>*:not(#printSheet){display:none!important}#printSheet{display:block;color:#000;font:12pt/1.45 system-ui,sans-serif;padding:0}#printSheet h1{font-size:20pt;margin:0 0 4px}#printSheet .ph{display:flex;justify-content:space-between;border-bottom:2px solid #000;padding-bottom:6px;margin-bottom:10px}#printSheet ol{padding-left:20px}#printSheet li{margin:0 0 8px;break-inside:avoid}#printSheet .a{color:#444;font-size:10.5pt}#printSheet .n{margin-top:14px;font-size:10pt;color:#444}@page{margin:14mm}}
+@media(max-width:560px){.row{grid-template-columns:minmax(0,1fr)}.row .seg{display:flex}.row .seg label{flex:1;min-width:0;padding:0 4px}}
+.outhead{display:flex;gap:12px;align-items:end;justify-content:space-between;flex-wrap:wrap;margin-bottom:14px}
+.outhead div{display:flex;gap:8px;flex-wrap:wrap}
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:18px}
+.pill{padding:5px 12px;border-radius:999px;background:var(--card);font-size:14px;border:1px solid var(--line)}
+.pill.l3{background:var(--red);color:var(--on);border-color:var(--red)}
+.pill.l2{background:var(--blush2);border-color:var(--blush2)}
+.routine{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.routine li{background:var(--card);border-radius:16px;padding:14px 18px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 16px}
+.step{color:var(--red);font-weight:600;font-size:14px;grid-column:1/-1}
+.pn{font:600 19px/1.25 Outfit,sans-serif}
+.pb{color:var(--mute);font-size:14px}
+.pr{font:600 19px/1.25 Outfit,sans-serif;white-space:nowrap;text-align:right}
+.why,.alts,.oos{grid-column:1/-1;font-size:14px}
+.why{color:var(--mute)}
+.alts{margin-top:4px}
+.oos{color:var(--red)}
+.empty{background:var(--card);border-radius:16px;padding:24px;display:grid;gap:14px;justify-items:start}
+.note{margin-top:16px;font-size:13px;color:var(--mute)}
+#photoMsg{font-size:14px}
+
+/* stok */
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.bar h1{margin-right:auto}
+.bar input{width:auto;flex:1 1 200px;max-width:320px}
+.banner{background:var(--blush);border-radius:12px;padding:12px 16px;margin-bottom:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.banner[hidden]{display:none}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:14px;color:var(--mute);font-weight:500}
+td.zero{color:var(--red);font-weight:600}
+td.num{white-space:nowrap}
+#stokEmpty{max-width:640px}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-left:8em;text-align:start}.stack td::before{content:attr(data-l);float:left;width:7.5em;margin-left:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+
+/* dialogs */
+dialog{border:0;border-radius:20px;padding:0;width:min(640px,calc(100% - 24px));max-height:calc(100% - 24px);background:var(--bg);color:var(--ink);box-shadow:0 24px 80px rgb(0 0 0/.3)}
+dialog::backdrop{background:rgb(20 10 8/.45)}
+dialog form{padding:22px;display:grid;gap:14px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+@media(max-width:480px){.two{grid-template-columns:minmax(0,1fr)}}
+label.f{display:grid;gap:6px;font-weight:500;font-size:15px}
+fieldset{border:0;padding:0;margin:0}
+legend{font-weight:500;margin-bottom:6px;font-size:15px}
+.checks{display:flex;flex-wrap:wrap;gap:6px}
+.checks label{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--line);border-radius:999px;padding:6px 12px;min-height:40px;font-size:14px;cursor:pointer}
+.checks input{width:18px;height:18px;min-height:0;accent-color:var(--red)}
+.acts{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.acts .left{margin-right:auto}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 12px 10px 18px;border-radius:999px;display:flex;gap:10px;align-items:center;z-index:60;max-width:calc(100% - 24px)}
+.toast[hidden]{display:none}
+.toast .btn{color:var(--bg);border-color:var(--bg);min-height:36px}
+
+/* ayarlar */
+.set{display:grid;gap:18px;max-width:640px;margin-top:20px}
+.bgprev{width:100%;aspect-ratio:16/9;border-radius:16px;background:var(--blush) center/cover no-repeat;border:1px solid var(--line);display:grid;place-items:center;color:var(--mute);font-size:14px}
+
+/* müşteri ekranı */
+#cust{position:fixed;inset:0;z-index:50;background:var(--blush) center/cover no-repeat;display:grid;place-items:center;padding:clamp(12px,4vw,48px);overflow:auto}
+#cust[hidden]{display:none}
+.cp{background:rgba(255,255,255,.94);border-radius:24px;padding:clamp(20px,4vw,44px);width:min(900px,100%);box-shadow:0 20px 60px rgb(0 0 0/.18);position:relative}
+.cp .x{position:absolute;top:14px;right:14px}
+.cname{color:var(--red);font-weight:600;margin-bottom:8px;padding-right:110px}
+.cp h2{font-size:clamp(28px,4.5vw,46px);margin-bottom:16px}
+.cp .routine li{background:var(--blush)}
+.cp .pn,.cp .pr{font-size:clamp(19px,2.4vw,24px)}
+.cnote{margin-top:18px;font-size:14px;color:var(--mute)}
+@media (prefers-reduced-motion:no-preference){.routine li{transition:background .2s}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="hdr">
+  <div class="brand">
+    <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="15" fill="var(--red)"/><path d="M15 7c-3.6 0-6 2.9-6 6.6 0 4.6 2.9 8.4 6 8.4s6-3.8 6-8.4C21 9.9 18.6 7 15 7Z" fill="none" stroke="var(--on)" stroke-width="2"/><circle cx="12.6" cy="13.6" r="1.1" fill="var(--on)"/><circle cx="17.4" cy="13.6" r="1.1" fill="var(--on)"/></svg>
+    <span id="brandName">Cilt analizi ürün önerisi</span>
+  </div>
+  <nav aria-label="Bölümler">
+    <a href="#analiz" id="t-analiz">Analiz</a>
+    <a href="#stok" id="t-stok">Stok</a>
+    <a href="#ayarlar" id="t-ayarlar">Ayarlar</a>
+  </nav>
+</header>
+<div class="banner" id="newList" hidden style="max-width:1100px;margin:12px auto"><span id="newListTxt"></span><button class="btn sm p" id="newListYes" type="button">Yükle</button><button class="btn sm" id="newListNo" type="button">Şimdilik hayır</button></div>
+
+<main id="v-analiz">
+  <section>
+    <h1>Tarama sonucu</h1>
+    <p class="lead mute">Skincenter raporundaki harf notlarını cihazdaki sırayla işaretleyin. Ekranda yalnızca puan varsa yaklaşık olarak 80 ve üstü A, 61–79 B, 45–60 C, 30–44 D, 30 altı E. Öneriler anında güncellenir; müşteri bilgisi kaydedilmez.</p>
+    <div class="tools">
+      <label class="btn" id="photoBtn" hidden>
+        <input type="file" id="photo" accept="image/*" hidden>
+        Sonuç fotoğrafından doldur
+      </label>
+      <button class="btn" id="reset" type="button">Sıfırla</button>
+      <span id="photoMsg" class="mute" role="status"></span>
+    </div>
+    <p class="lbl">Cilt tipi <span class="mute small" style="font-weight:400">· Entegre analizdeki kodun 1. harfi: O Yağlı, D Kuru</span></p>
+    <div class="types"><div class="seg" id="types" role="radiogroup" aria-label="Cilt tipi"></div></div>
+    <p class="lbl">Hassasiyet <span class="mute small" style="font-weight:400">· kodun 2. harfi</span></p>
+    <div class="types"><div class="seg" id="sens" role="radiogroup" aria-label="Hassasiyet"><input type="radio" name="sens" id="se_x" value=""><label for="se_x">Bilinmiyor</label><input type="radio" name="sens" id="se_R" value="R"><label for="se_R">R · Dayanıklı</label><input type="radio" name="sens" id="se_S" value="S"><label for="se_S">S · Hassas</label></div></div>
+    <div id="concerns"></div>
+  </section>
+  <section class="out" aria-live="polite">
+    <div class="outhead">
+      <h2>Önerilen rutin</h2>
+      <div>
+        <button class="btn sm" id="copy" type="button">Metni kopyala</button>
+        <button class="btn sm" id="print" type="button">Yazdır</button>
+        <button class="btn sm p" id="show" type="button">Müşteriye göster</button>
+      </div>
+    </div>
+    <div class="pills" id="focus"></div>
+    <div id="outBody"></div>
+  </section>
+</main>
+
+<main id="v-stok" class="band" hidden>
+  <div class="bar">
+    <h1>Stok</h1>
+    <input type="search" id="q" placeholder="Ürün veya marka ara" aria-label="Ürün ara">
+    <button class="btn" id="impBtn" type="button">Excel'den yapıştır</button>
+    <button class="btn p" id="addBtn" type="button">Ürün ekle</button>
+  </div>
+  <p id="dbMsg" class="mute small" role="status"></p>
+  <div class="banner" id="demoBanner" hidden><span>Örnek stok gösteriliyor; bu ürünler kaydedilmez.</span><button class="btn sm" id="demoOff" type="button">Örneği kapat</button></div>
+  <div id="stokEmpty" class="empty" hidden>
+    <h3>Stok listeniz boş</h3>
+    <p>Ürünlerinizi tek tek ekleyin ya da Excel'deki listenizi kopyalayıp yapıştırın. Her ürüne hangi cilt sorunlarını hedeflediğini işaretleyin; öneriler buna göre yapılır.</p>
+    <div class="tools" style="margin:0"><button class="btn p" id="addBtn2" type="button">Ürün ekle</button><button class="btn" id="impBtn2" type="button">Excel'den yapıştır</button><button class="btn" id="demoOn2" type="button">Örnek stokla dene</button></div>
+  </div>
+  <div class="scroll" id="tblWrap">
+    <table class="stack" id="tbl">
+      <thead><tr><th>Ürün</th><th>Kategori</th><th>Hedef sorunlar</th><th>Cilt tipi</th><th>Fiyat</th><th>Stok</th><th><span class="mute">İşlem</span></th></tr></thead>
+      <tbody id="tb"></tbody>
+    </table>
+  </div>
+</main>
+
+<main id="v-ayarlar" class="band" hidden>
+  <h1>Ayarlar</h1>
+  <div class="set">
+    <label class="f">Eczane adı (müşteri ekranında görünür)
+      <input id="sName" placeholder="Örn. Merkez Eczanesi" autocomplete="off">
+    </label>
+    <label class="f">Müşteri ekranı alt notu
+      <input id="sNote" autocomplete="off">
+    </label>
+    <div>
+      <p class="lbl">Müşteri ekranı arka planı</p>
+      <div class="bgprev" id="bgPrev">Arka plan yok</div>
+      <div class="tools" style="margin-top:10px">
+        <label class="btn"><input type="file" id="bgFile" accept="image/*" hidden>Resim seç</label>
+        <button class="btn" id="bgClear" type="button">Kaldır</button>
+      </div>
+      <p class="mute small">Resim yalnızca bu cihazda saklanır; her cihazda ayrıca seçin.</p>
+    </div>
+    <div>
+      <p class="lbl">Stok listesini dışa aktar</p>
+      <button class="btn" id="exportBtn" type="button">Excel için kopyala</button>
+      <span id="exportMsg" class="mute small" role="status"></span>
+    </div>
+  </div>
+</main>
+
+<dialog id="dlg">
+  <form id="pForm" method="dialog">
+    <h3 id="dlgTitle">Ürün ekle</h3>
+    <label class="f">Ürün adı<input id="fAd" required autocomplete="off"></label>
+    <div class="two">
+      <label class="f">Marka<input id="fMarka" autocomplete="off"></label>
+      <label class="f">Kategori<select id="fKat"></select></label>
+    </div>
+    <fieldset><legend>Hedeflediği sorunlar</legend><div class="checks" id="fC"></div></fieldset>
+    <fieldset><legend>Uygun cilt tipi (boş bırakırsanız tümü)</legend><div class="checks" id="fT"></div></fieldset>
+    <div class="two">
+      <label class="f">Fiyat (₺)<input id="fFiyat" inputmode="decimal" autocomplete="off"></label>
+      <label class="f">Stok adedi<input id="fStok" inputmode="numeric" autocomplete="off"></label>
+    </div>
+    <label class="f">Müşteriye kısa not (isteğe bağlı)<input id="fNot" placeholder="Örn. Akşamları, temiz cilde 3-4 damla" autocomplete="off"></label>
+    <div class="checks">
+      <label><input type="checkbox" id="fIrr"> Hassas ciltte dikkat (asit, retinol vb.)</label>
+      <label><input type="checkbox" id="fOne"> Öne çıkar</label>
+    </div>
+    <p id="fMsg" class="small" style="color:var(--red)" role="status"></p>
+    <div class="acts">
+      <button class="btn left" id="fDel" type="button">Sil</button>
+      <button class="btn" id="fCancel" type="button">Vazgeç</button>
+      <button class="btn p" id="fSave" type="submit">Kaydet</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="impDlg">
+  <form id="impForm" method="dialog">
+    <h3>Excel'den yapıştır</h3>
+    <p class="small">Excel'de sütunları şu sırayla seçip kopyalayın: <b>Ürün adı, Marka, Kategori, Hedef sorunlar, Cilt tipi, Fiyat, Stok</b>. Sorunları ve cilt tiplerini virgülle ayırın (örn. "leke, yağlanma"). Başlık satırı varsa atlanır.</p>
+    <textarea id="impText" placeholder="Niasinamid serum	Marka A	Serum	yağlanma, gözenek, leke	tümü	690	5"></textarea>
+    <p id="impMsg" class="small mute" role="status"></p>
+    <div class="acts">
+      <button class="btn" id="impCancel" type="button">Vazgeç</button>
+      <button class="btn p" id="impGo" type="submit">İçe aktar</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="cust" hidden role="dialog" aria-modal="true" aria-labelledby="custTitle">
+  <div class="cp">
+    <button class="btn sm x" id="custClose" type="button">Kapat</button>
+    <p class="cname" id="custName"></p>
+    <h2 id="custTitle">Cildiniz için önerilerimiz</h2>
+    <div class="pills" id="custFocus"></div>
+    <ol class="routine" id="custList"></ol>
+    <p class="cnote" id="custNote"></p>
+  </div>
+</div>
+
+<div id="printSheet" aria-hidden="true"></div>
+
+<div class="toast" id="toast" hidden role="status"><span id="toastMsg"></span><button class="btn sm" id="toastUndo" type="button">Geri al</button></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s??'').toLocaleLowerCase('tr').trim();
+
+const C=[['nem','Nem eksikliği','cihazda: Cilt nem içeriği'],['yag','Yağlanma','cihazda: Yağ'],['gozenek','Gözenek','cihazda: Gözenek'],['siyah','Siyah nokta','cihazda: Siyah noktalar'],['akne','Akne / sivilce','cihazda: Akne, Porphyrins'],['leke','Leke / pigment','cihazda: Yüzeysel, Derin, Kahverengi pigment, Pigment ısı haritası, Karışık noktalar'],['kirisiklik','Kırışıklık','cihazda: Kırışıklıklar'],['elastik','Sıkılık kaybı','cihazda: Kollajen'],['kizariklik','Kızarıklık / hassasiyet','cihazda: Hassas kızarıklık, Hassas ısı haritası, Koruyucu ekran (bariyer)'],['gozalti','Göz altı','cihazda yok: bakarak seçin']];
+const CN=Object.fromEntries(C.map(c=>[c[0],c[1]]));
+const T=[['','Bilinmiyor'],['kuru','Kuru'],['normal','Normal'],['karma','Karma'],['yagli','Yağlı'],['hassas','Hassas']];
+/* cihaz satırları: anahtar, cihazdaki ad, bağlı sorun, bölüm (1 yüzeysel, 2 derin) */
+const D=[['nem','Cilt nem içeriği','nem',1],['yag','Yağ','yag',1],['gozenek','Gözenek','gozenek',1],['siyah','Siyah noktalar','siyah',1],['ypig','Yüzeysel pigment','leke',1],['karisik','Karışık noktalar','leke',1],['akne','Akne','akne',1],['koruyucu','Koruyucu ekran','kizariklik',1],['kirisik','Kırışıklıklar','kirisiklik',1],['porf','Porphyrins','akne',2],['dpig','Derin pigment','leke',2],['kpig','Kahverengi pigment','leke',2],['pisi','Pigment ısı haritası','leke',2],['hkiz','Hassas kızarıklık haritası','kizariklik',2],['hisi','Hassas ısı haritası','kizariklik',2],['kollajen','Kollajen','elastik',2]];
+const G=['A','B','C','D','E'],GL={A:0,B:1,C:2,D:3,E:3};
+const TN=Object.fromEntries(T);
+const K=[['temizleyici','Temizleyici',1],['tonik','Tonik / misel',0],['serum','Serum',0],['goz','Göz bakımı',0],['nemlendirici','Nemlendirici',1],['gunes','Güneş koruyucu',1],['ozel','Maske / özel bakım',0]];
+const KN=Object.fromEntries(K.map(k=>[k[0],k[1]]));
+const LV=['Yok','Hafif','Orta','Belirgin'];
+const DEMO=[
+ ['Seramidli nazik temizleme jeli','temizleyici',['nem','kizariklik'],['kuru','normal','hassas'],520,8],
+ ['Salisilik asitli arındırıcı jel','temizleyici',['yag','akne','siyah','gozenek'],['karma','yagli'],560,6],
+ ['Misel temizleme suyu','tonik',['kizariklik'],[],430,12],
+ ['Gözenek sıkılaştırıcı tonik','tonik',['gozenek','yag'],['karma','yagli'],480,4],
+ ['Niasinamid %10 serum','serum',['yag','gozenek','leke','akne'],[],690,5],
+ ['Hyalüronik asit nem serumu','serum',['nem','kirisiklik'],[],740,7],
+ ['C vitamini aydınlatıcı serum','serum',['leke'],['normal','karma','kuru'],890,3,1],
+ ['Retinol gece serumu','serum',['kirisiklik','elastik','leke','akne'],['normal','karma','yagli'],980,2,1],
+ ['Azelaik asitli bakım kremi','ozel',['kizariklik','akne','leke'],[],620,0],
+ ['Kafeinli göz çevresi kremi','goz',['gozalti'],[],650,4],
+ ['Peptitli sıkılaştırıcı krem','nemlendirici',['elastik','kirisiklik'],['kuru','normal'],1150,3],
+ ['Panthenollü onarıcı krem','nemlendirici',['nem','kizariklik'],['kuru','hassas','normal'],540,9],
+ ['Yağsız jel nemlendirici','nemlendirici',['yag','akne'],['karma','yagli'],590,6],
+ ['SPF 50+ matlaştırıcı güneş kremi','gunes',['leke','yag'],['karma','yagli'],720,5],
+ ['SPF 50+ mineral güneş kremi','gunes',['leke','kizariklik'],['kuru','normal','hassas'],760,4],
+ ['Kil arındırıcı maske','ozel',['siyah','gozenek','yag'],['karma','yagli'],510,3]
+].map((d,i)=>({id:'demo'+i,ad:d[0],marka:'Örnek',kat:d[1],c:d[2],t:d[3],fiyat:d[4],stok:d[5],irr:!!d[6],one:false,not:''}));
+
+const LSP='cilt.urunler.v1',LSS='cilt.ayarlar.v1',LSB='cilt.arkaplan.v1';
+const lsGet=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch{return d}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
+
+let st={g:{},type:'',sens:'',goz:0};
+let saved=[],demo=false,db=null,mode='loading',sample=null,editing=null,lastDeleted=null,toastT=0;
+let settings={name:'',note:'Bu öneriler cilt analizinize göre hazırlanmıştır. Kullanmadan önce eczacınıza danışın.',...lsGet(LSS,{})};
+const products=()=>demo?DEMO:saved;
+const inStock=p=>p.stok==null||p.stok===''||+p.stok>0;
+const money=new Intl.NumberFormat('tr-TR',{style:'currency',currency:'TRY',minimumFractionDigits:0,maximumFractionDigits:2}),money0=new Intl.NumberFormat('tr-TR',{style:'currency',currency:'TRY',minimumFractionDigits:0,maximumFractionDigits:0});
+const fmt=v=>v===''||v==null||isNaN(+v)?'':(Number.isInteger(+v)?money0:money).format(+v);
+const num=v=>{if(v==null)return '';const s=String(v).replace(/[^\d,.-]/g,'');if(!s)return '';const n=+(s.includes(',')?s.replace(/\./g,'').replace(',','.'):s);return isNaN(n)?'':n};
+
+/* ---------- analiz girişleri ---------- */
+$('#types').innerHTML=T.filter(t=>t[0]!=='hassas').map(([v,n])=>`<input type="radio" name="type" id="ty_${v||'x'}" value="${v}"><label for="ty_${v||'x'}">${n}</label>`).join('');
+const dRow=([k,n,c])=>`<div class="row"><div><div>${n}</div><div class="ch">→ ${CN[c]}</div></div><div class="seg g" role="radiogroup" aria-label="${n}">${G.map((g,i)=>`<input type="radio" name="g_${k}" id="g_${k}_${g}" value="${i}"><label for="g_${k}_${g}">${g}</label>`).join('')}</div></div>`;
+$('#concerns').innerHTML='<p class="grp">Yüzeysel analiz</p>'+D.filter(d=>d[3]===1).map(dRow).join('')+'<p class="grp">Derin analiz</p>'+D.filter(d=>d[3]===2).map(dRow).join('')
+ +`<p class="grp">Cihazda ölçülmeyen</p><div class="row"><div><div>Göz altı</div><div class="ch">halka, torba: bakarak seçin</div></div><div class="seg" role="radiogroup" aria-label="Göz altı">${LV.map((t,i)=>`<input type="radio" name="goz" id="goz_${i}" value="${i}"><label for="goz_${i}">${t}</label>`).join('')}</div></div>`;
+function syncInputs(){
+  document.getElementById('ty_'+(st.type||'x')).checked=true;
+  document.getElementById('se_'+(st.sens||'x')).checked=true;
+  for(const [k] of D){const g=st.g[k];for(const x of G)document.getElementById(`g_${k}_${x}`).checked=x===g}
+  document.getElementById('goz_'+(st.goz||0)).checked=true;
+}
+$('#types').addEventListener('change',e=>{st.type=e.target.value;renderOut()});
+$('#sens').addEventListener('change',e=>{st.sens=e.target.value;renderOut()});
+$('#concerns').addEventListener('change',e=>{const t=e.target;if(t.name==='goz')st.goz=+t.value;else st.g[t.name.slice(2)]=G[+t.value];renderOut()});
+$('#reset').addEventListener('click',()=>{st={g:{},type:'',sens:'',goz:0};syncInputs();renderOut();$('#photoMsg').textContent=''});
+
+/* ---------- öneri motoru ---------- */
+const lv=c=>{if(c==='gozalti')return st.goz||0;let v=0;for(const [k,,cc] of D)if(cc===c&&st.g[k])v=Math.max(v,GL[st.g[k]]);if(c==='kizariklik'&&st.sens==='S')v=Math.max(v,1);return v};
+const ctypes=()=>[st.type,st.sens==='S'?'hassas':''].filter(Boolean);
+function score(p){
+  let s=0;const why=[];
+  for(const c of p.c||[]){const v=lv(c);if(v){s+=v*v;why.push([c,v])}}
+  const t=p.t||[];
+  const ct=ctypes();if(t.length){if(ct.length)s+=t.some(x=>ct.includes(x))?2:-4}else s+=.5;
+  if(p.irr&&(lv('kizariklik')>=2||st.sens==='S'))s-=6;
+  if(p.one)s+=1.5;
+  why.sort((a,b)=>b[1]-a[1]);
+  return {p,s,why};
+}
+const cmp=(a,b)=>b.s-a.s||String(a.p.ad).localeCompare(String(b.p.ad),'tr');
+function routine(){
+  if(!st.type&&!st.sens&&!C.some(c=>lv(c[0])>0))return null;
+  return K.map(([k,n,ess])=>{
+    const all=products().filter(p=>p.kat===k).map(score);
+    const ok=x=>ess?x.s>-1:(x.why.length>0&&x.s>0);
+    const ins=all.filter(x=>inStock(x.p)&&ok(x)).sort(cmp);
+    const out=all.filter(x=>!inStock(x.p)&&x.why.length&&x.s>0).sort(cmp).slice(0,2);
+    return {k,n,main:ins[0],alts:ins.slice(1,3),out};
+  }).filter(r=>r.main||r.out.length);
+}
+const focus=()=>C.map(c=>[c[0],lv(c[0])]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
+const pills=()=>focus().map(([c,v])=>`<span class="pill l${v}">${CN[c]} · ${LV[v].toLocaleLowerCase('tr')}</span>`).join('')+(st.type?`<span class="pill">${TN[st.type]} cilt</span>`:'')+(st.sens==='S'?'<span class="pill">Hassas cilt</span>':'');
+const whyText=x=>x.why.length?'Hedef: '+x.why.map(([c])=>CN[c]).join(', '):(x.p.t||[]).includes(st.type)?TN[st.type]+' cilde uygun temel bakım':'Temel bakım';
+const pname=p=>`${esc(p.ad)}${p.marka?` <span class="pb">${esc(p.marka)}</span>`:''}`;
+
+function renderOut(){
+  $('#focus').innerHTML=pills();
+  const body=$('#outBody');
+  if(!products().length){
+    body.innerHTML=`<div class="empty"><h3>Önce stok listenizi ekleyin</h3><p>Öneriler yalnızca stoktaki ürünlerden yapılır. Ürünlerinizi Stok sekmesinden ekleyin veya aracı örnek bir stokla deneyin.</p><div class="tools" style="margin:0"><a class="btn p" href="#stok">Stoğa git</a><button class="btn" type="button" data-demo>Örnek stokla dene</button></div></div>`;
+    return;
+  }
+  const r=routine();
+  if(!r){body.innerHTML=`<div class="empty"><h3>Sonuçları girin</h3><p>Soldan cilt tipini ve taramada çıkan sorunların seviyesini seçin. Stoktaki ${products().length} ürün arasından uygun rutin burada oluşur.</p></div>`;return}
+  if(!r.length){body.innerHTML=`<div class="empty"><h3>Uygun ürün bulunamadı</h3><p>Bu sonuçlara uyan stokta ürün yok. Stok sekmesinde ürünlerin hedef sorunlarını ve cilt tiplerini kontrol edin.</p></div>`;return}
+  body.innerHTML=`<ol class="routine">${r.map(x=>x.main?`<li><div class="step">${x.n}</div><div class="pn">${pname(x.main.p)}</div><div class="pr">${fmt(x.main.p.fiyat)}</div><div class="why">${esc(whyText(x.main))}${x.main.p.irr?' · hassas ciltte dikkat':''}</div>${x.alts.length?`<div class="alts">Alternatif: ${x.alts.map(a=>`${esc(a.p.ad)}${a.p.marka?' ('+esc(a.p.marka)+')':''}${a.p.fiyat!==''&&a.p.fiyat!=null?' – '+fmt(a.p.fiyat):''}`).join(' · ')}</div>`:''}${x.out.length?`<div class="oos">Stokta yok ama uygun: ${x.out.map(a=>esc(a.p.ad)).join(', ')}</div>`:''}</li>`:`<li><div class="step">${x.n}</div><div class="oos">Stokta uygun ürün yok. Uygun ama tükenmiş: ${x.out.map(a=>esc(a.p.ad)).join(', ')}</div></li>`).join('')}</ol><p class="note">Öneriler stoktaki ürünlerin işaretlenen hedef sorunlarına göre sıralanır; son karar eczacınındır. Müşteri sonuçları kaydedilmez.</p>`;
+}
+document.addEventListener('click',e=>{if(e.target.closest('[data-demo]'))setDemo(true)});
+
+/* ---------- müşteri ekranı ---------- */
+function openCust(){
+  const r=(routine()||[]).filter(x=>x.main);
+  $('#custName').textContent=settings.name||'';
+  $('#custFocus').innerHTML=pills();
+  $('#custList').innerHTML=r.length?r.map(x=>`<li><div class="step">${x.n}</div><div class="pn">${pname(x.main.p)}</div><div class="pr">${fmt(x.main.p.fiyat)}</div>${x.main.p.not?`<div class="why">${esc(x.main.p.not)}</div>`:''}</li>`).join(''):'<li><div class="pn">Önce tarama sonuçlarını girin.</div></li>';
+  $('#custNote').textContent=settings.note||'';
+  const bg=lsGet(LSB,'');$('#cust').style.backgroundImage=bg?`url("${bg}")`:'';
+  $('#cust').hidden=false;
+  try{$('#cust').requestFullscreen?.().catch(()=>{})}catch{}
+  $('#custClose').focus();
+}
+function closeCust(){$('#cust').hidden=true;try{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch{}}
+$('#show').addEventListener('click',openCust);
+$('#print').addEventListener('click',()=>{
+  const r=(routine()||[]).filter(x=>x.main);
+  const f=focus(),d=new Date().toLocaleDateString('tr-TR');
+  const tip=[st.type?TN[st.type]:'',st.sens==='S'?'Hassas':''].filter(Boolean).join(', ');
+  $('#printSheet').innerHTML=`<div class="ph"><div><h1>Cildiniz için önerilerimiz</h1>${settings.name?`<div>${esc(settings.name)}</div>`:''}</div><div>${d}</div></div>`
+   +(tip?`<p><b>Cilt tipi:</b> ${esc(tip)}</p>`:'')
+   +(f.length?`<p><b>Öncelikli konular:</b> ${f.map(([c,v])=>esc(CN[c])+' ('+LV[v].toLocaleLowerCase('tr')+')').join(', ')}</p>`:'')
+   +(r.length?`<ol>${r.map(x=>{const p=x.main.p;return `<li><b>${esc(x.n)}:</b> ${esc(p.ad)}${p.marka?' – '+esc(p.marka):''}${fmt(p.fiyat)?' · '+fmt(p.fiyat):''}${p.not?`<div class="a">${esc(p.not)}</div>`:''}${x.alts.length?`<div class="a">Alternatif: ${x.alts.map(a=>esc(a.p.ad)+(a.p.marka?' ('+esc(a.p.marka)+')':'')).join(', ')}</div>`:''}</li>`}).join('')}</ol>`:'<p>Önce tarama sonuçlarını girin.</p>')
+   +(settings.note?`<p class="n">${esc(settings.note)}</p>`:'');
+  window.print();
+});
+$('#custClose').addEventListener('click',closeCust);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#cust').hidden)closeCust()});
+
+$('#copy').addEventListener('click',async()=>{
+  const r=(routine()||[]).filter(x=>x.main);
+  const lines=[(settings.name?settings.name+' – ':'')+'Cilt analizi önerisi'];
+  const f=focus();if(f.length)lines.push('Öncelikli: '+f.map(([c,v])=>CN[c]+' ('+LV[v].toLocaleLowerCase('tr')+')').join(', '));
+  if(st.type||st.sens==='S')lines.push('Cilt tipi: '+[st.type?TN[st.type]:'',st.sens==='S'?'Hassas':''].filter(Boolean).join(', '));
+  lines.push('');
+  for(const x of r){const p=x.main.p;lines.push(`• ${x.n}: ${p.ad}${p.marka?' ('+p.marka+')':''}${fmt(p.fiyat)?' – '+fmt(p.fiyat):''}${p.not?' – '+p.not:''}`)}
+  if(settings.note)lines.push('',settings.note);
+  const b=$('#copy');
+  try{await navigator.clipboard.writeText(lines.join('\n'));b.textContent='Kopyalandı'}catch{b.textContent='Kopyalanamadı'}
+  setTimeout(()=>b.textContent='Metni kopyala',1800);
+});
+
+/* ---------- stok ---------- */
+function renderStock(){
+  const all=products(),q=norm($('#q').value);
+  $('#demoBanner').hidden=!demo;
+  $('#stokEmpty').hidden=!!all.length;
+  $('#tblWrap').hidden=!all.length;
+  const ki=k=>{const i=K.findIndex(x=>x[0]===k);return i<0?99:i};
+  const rows=all.filter(p=>!q||norm(p.ad+' '+(p.marka||'')).includes(q)).sort((a,b)=>ki(a.kat)-ki(b.kat)||String(a.ad).localeCompare(String(b.ad),'tr'));
+  $('#tb').innerHTML=rows.map(p=>`<tr><td><b>${esc(p.ad)}</b>${p.marka?`<div class="mute small">${esc(p.marka)}</div>`:''}${p.one?'<div class="small" style="color:var(--red)">Öne çıkan</div>':''}</td><td>${esc(KN[p.kat]||'—')}</td><td>${(p.c||[]).map(c=>esc(CN[c]||c)).join(', ')||'—'}${p.irr?'<div class="small mute">Hassas ciltte dikkat</div>':''}</td><td>${(p.t||[]).length?p.t.map(t=>esc(TN[t]||t)).join(', '):'Tümü'}</td><td class="num">${fmt(p.fiyat)||'—'}</td><td class="num${inStock(p)?'':' zero'}">${p.stok===''||p.stok==null?'—':esc(p.stok)}</td><td>${demo?'':`<button class="btn sm" type="button" data-ed="${esc(p.id)}">Düzenle</button>`}</td></tr>`).join('')||`<tr><td colspan="7" class="mute">"${esc($('#q').value)}" ile eşleşen ürün yok.</td></tr>`;
+  const canEdit=demo||mode!=='loading';
+  for(const b of ['#addBtn','#impBtn','#addBtn2','#impBtn2'])$(b).disabled=!canEdit;
+}
+$('#q').addEventListener('input',renderStock);
+$('#tb').addEventListener('click',e=>{const b=e.target.closest('[data-ed]');if(b)openEdit(saved.find(p=>p.id===b.dataset.ed))});
+function setDemo(on){demo=on;render();if(on)location.hash='#analiz'}
+$('#demoOff').addEventListener('click',()=>setDemo(false));
+$('#demoOn2').addEventListener('click',()=>setDemo(true));
+
+$('#fKat').innerHTML=K.map(([k,n])=>`<option value="${k}">${n}</option>`).join('');
+$('#fC').innerHTML=C.map(([id,n])=>`<label><input type="checkbox" id="fc_${id}" value="${id}">${n}</label>`).join('');
+$('#fT').innerHTML=T.filter(t=>t[0]).map(([id,n])=>`<label><input type="checkbox" id="ft_${id}" value="${id}">${n}</label>`).join('');
+function openEdit(p){
+  if(demo)setDemo(false);
+  editing=p||null;
+  $('#dlgTitle').textContent=p?'Ürünü düzenle':'Ürün ekle';
+  $('#fAd').value=p?.ad||'';$('#fMarka').value=p?.marka||'';$('#fKat').value=p?.kat||'serum';
+  $('#fFiyat').value=p?.fiyat??'';$('#fStok').value=p?.stok??'';$('#fNot').value=p?.not||'';
+  $('#fIrr').checked=!!p?.irr;$('#fOne').checked=!!p?.one;
+  for(const [id] of C)$('#fc_'+id).checked=!!p?.c?.includes(id);
+  for(const [id] of T.filter(t=>t[0]))$('#ft_'+id).checked=!!p?.t?.includes(id);
+  $('#fDel').hidden=!p;$('#fMsg').textContent='';
+  $('#dlg').showModal();$('#fAd').focus();
+}
+$('#addBtn').addEventListener('click',()=>openEdit());
+$('#addBtn2').addEventListener('click',()=>openEdit());
+$('#fCancel').addEventListener('click',()=>$('#dlg').close());
+const newId=()=>'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+$('#pForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const ad=$('#fAd').value.trim();if(!ad){$('#fMsg').textContent='Ürün adı gerekli.';return}
+  const stok=$('#fStok').value.trim();
+  const p={id:editing?.id||newId(),ad,marka:$('#fMarka').value.trim(),kat:$('#fKat').value,
+    c:C.map(c=>c[0]).filter(id=>$('#fc_'+id).checked),t:T.map(t=>t[0]).filter(id=>id&&$('#ft_'+id).checked),
+    fiyat:num($('#fFiyat').value),stok:stok===''?'':Math.max(0,parseInt(stok,10)||0),not:$('#fNot').value.trim(),irr:$('#fIrr').checked,one:$('#fOne').checked};
+  $('#fSave').disabled=true;
+  try{await saveP(p);$('#dlg').close()}catch(err){$('#fMsg').textContent=errText(err)}
+  $('#fSave').disabled=false;
+});
+$('#fDel').addEventListener('click',async()=>{
+  if(!editing)return;const p=editing;
+  try{await delP(p.id);$('#dlg').close();lastDeleted=p;toast(`"${p.ad}" silindi`)}catch(err){$('#fMsg').textContent=errText(err)}
+});
+function toast(m){$('#toastMsg').textContent=m;$('#toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('#toast').hidden=true,7000)}
+$('#toastUndo').addEventListener('click',async()=>{$('#toast').hidden=true;if(lastDeleted){const p=lastDeleted;lastDeleted=null;try{await saveP(p)}catch{}}});
+const errText=e=>e?.code==='quota_exceeded'?'Depolama dolu; bazı ürünleri silin.':e?.code==='invalid_argument'?'Bu listede değişiklik yetkiniz yok.':'Kaydedilemedi, tekrar deneyin.';
+
+/* ---------- içe aktarma ---------- */
+const CAT_KEYS=[['temiz','temizleyici'],['jel','temizleyici'],['köpük','temizleyici'],['tonik','tonik'],['misel','tonik'],['losyon','tonik'],['serum','serum'],['ampul','serum'],['göz','goz'],['güneş','gunes'],['spf','gunes'],['maske','ozel'],['peeling','ozel'],['özel','ozel'],['nem','nemlendirici'],['krem','nemlendirici']];
+const C_KEYS=[['gözenek','gozenek'],['göz alt','gozalti'],['göz','gozalti'],['halka','gozalti'],['torba','gozalti'],['nem','nem'],['kuru','nem'],['yağ','yag'],['sebum','yag'],['siyah','siyah'],['akne','akne'],['sivilce','akne'],['leke','leke'],['pigment','leke'],['ton','leke'],['aydınlat','leke'],['kırış','kirisiklik'],['çizgi','kirisiklik'],['yaşlan','kirisiklik'],['sıkı','elastik'],['elastik','elastik'],['kızar','kizariklik'],['hassas','kizariklik'],['rozas','kizariklik']];
+const T_KEYS=[['kuru','kuru'],['normal','normal'],['karma','karma'],['yağ','yagli'],['hassas','hassas']];
+const pick=(s,keys)=>{s=norm(s);for(const [k,v] of keys)if(s.includes(k))return v;return ''};
+const many=(s,keys)=>[...new Set(String(s||'').split(/[,;\/+]| ve /).map(x=>pick(x,keys)).filter(Boolean))];
+function parseRows(text){
+  const lines=text.split(/\r?\n/).filter(l=>l.trim());
+  const out=[];
+  for(const l of lines){
+    const f=(l.includes('\t')?l.split('\t'):l.split(';')).map(x=>x.trim());
+    const h=norm(f[0]);if(/^(ürün|urun|ad)/.test(h)&&out.length===0&&!/\d/.test(f[5]||''))continue;
+    if(!f[0])continue;
+    const tt=norm(f[4]);
+    out.push({id:newId(),ad:f[0],marka:f[1]||'',kat:pick(f[2],CAT_KEYS)||'serum',c:many(f[3],C_KEYS),t:/tüm|hepsi|her/.test(tt)?[]:many(f[4],T_KEYS),fiyat:num(f[5]),stok:(f[6]??'')===''?'':Math.max(0,parseInt(String(f[6]).replace(/\D/g,''),10)||0),not:'',irr:/retinol|asit|acid|aha|bha|peeling/.test(norm(f[0])),one:false});
+  }
+  return out;
+}
+const openImp=()=>{if(demo)setDemo(false);$('#impMsg').textContent='';$('#impDlg').showModal();$('#impText').focus()};
+$('#impBtn').addEventListener('click',openImp);
+$('#impBtn2').addEventListener('click',openImp);
+$('#impCancel').addEventListener('click',()=>$('#impDlg').close());
+$('#impText').addEventListener('input',()=>{const n=parseRows($('#impText').value).length;$('#impMsg').textContent=n?`${n} ürün okunacak.`:''});
+$('#impForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const rows=parseRows($('#impText').value);if(!rows.length){$('#impMsg').textContent='Okunacak satır bulunamadı.';return}
+  $('#impGo').disabled=true;let done=0;
+  try{for(const p of rows){await saveP(p,true);done++;$('#impMsg').textContent=`${done} / ${rows.length} kaydedildi…`}
+    if(mode==='local'){lsSet(LSP,saved);render()}
+    $('#impText').value='';$('#impDlg').close();toast(`${done} ürün eklendi. Hedef sorunları kontrol edin.`);lastDeleted=null;$('#toastUndo').hidden=true;setTimeout(()=>$('#toastUndo').hidden=false,7000);
+  }catch(err){$('#impMsg').textContent=`${done} ürün kaydedildi. ${errText(err)}`}
+  $('#impGo').disabled=false;
+});
+
+/* ---------- kayıt ---------- */
+async function saveP(p,batch){
+  if(mode==='db'){const {id,...b}=p;await db.collection('products').doc(id).set(b);return}
+  const i=saved.findIndex(x=>x.id===p.id);if(i<0)saved.push(p);else saved[i]=p;
+  if(!batch){lsSet(LSP,saved);render()}
+}
+async function delP(id){
+  if(mode==='db'){await db.collection('products').doc(id).delete();return}
+  saved=saved.filter(x=>x.id!==id);lsSet(LSP,saved);render();
+}
+
+/* ---------- ayarlar ---------- */
+function renderSettings(){
+  if(document.activeElement!==$('#sName'))$('#sName').value=settings.name||'';
+  if(document.activeElement!==$('#sNote'))$('#sNote').value=settings.note||'';
+  $('#brandName').textContent=settings.name?settings.name+' · cilt önerisi':'Cilt analizi ürün önerisi';
+  const bg=lsGet(LSB,'');const pv=$('#bgPrev');pv.style.backgroundImage=bg?`url("${bg}")`:'';pv.textContent=bg?'':'Arka plan yok';
+}
+let setT=0,setBusy=false,setAgain=false;
+async function writeSettings(){
+  if(setBusy){setAgain=true;return}
+  setBusy=true;
+  try{if(mode==='db')await db.doc('settings/main').set({name:settings.name,note:settings.note})}catch{}
+  setBusy=false;if(setAgain){setAgain=false;writeSettings()}
+}
+for(const [id,key] of [['#sName','name'],['#sNote','note']])$(id).addEventListener('input',e=>{
+  settings[key]=e.target.value;lsSet(LSS,{name:settings.name,note:settings.note});renderSettings();
+  clearTimeout(setT);setT=setTimeout(writeSettings,800);
+});
+async function shrink(file,max,q=.85){
+  const img=await createImageBitmap(file);const s=Math.min(1,max/Math.max(img.width,img.height));
+  const cv=document.createElement('canvas');cv.width=Math.round(img.width*s);cv.height=Math.round(img.height*s);
+  cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+  return cv;
+}
+$('#bgFile').addEventListener('change',async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const cv=await shrink(f,1600);let url=cv.toDataURL('image/jpeg',.82);
+    if(!lsSet(LSB,url)){url=(await shrink(f,1100)).toDataURL('image/jpeg',.7);if(!lsSet(LSB,url))throw 0}
+    renderSettings();
+  }catch{$('#bgPrev').textContent='Resim kaydedilemedi; daha küçük bir resim deneyin.'}
+});
+$('#bgClear').addEventListener('click',()=>{try{localStorage.removeItem(LSB)}catch{}renderSettings()});
+$('#exportBtn').addEventListener('click',async()=>{
+  const rows=[['Ürün adı','Marka','Kategori','Hedef sorunlar','Cilt tipi','Fiyat','Stok']].concat(saved.map(p=>[p.ad,p.marka||'',KN[p.kat]||'',(p.c||[]).map(c=>CN[c]).join(', '),(p.t||[]).length?p.t.map(t=>TN[t]).join(', '):'Tümü',p.fiyat??'',p.stok??'']));
+  try{await navigator.clipboard.writeText(rows.map(r=>r.join('\t')).join('\n'));$('#exportMsg').textContent=`${saved.length} ürün kopyalandı; Excel'e yapıştırabilirsiniz.`}catch{$('#exportMsg').textContent='Kopyalanamadı.'}
+});
+
+/* ---------- fotoğraftan doldurma (Claude) ---------- */
+const PROMPT=`Bu görüntü bir eczanedeki Skincenter (Bitmoji) cilt analiz cihazının sonuç ekranının veya çıktısının fotoğrafıdır. Cihaz her ölçüm için 100 üzerinden bir puan ve A-E arası harf notu verir (yüksek puan = iyi cilt).
+Her satırın HARF NOTUNU olduğu gibi oku (A, B, C, D veya E). Harf görünmüyor ama puan görünüyorsa yaklaşık olarak: 80+ A, 61-79 B, 45-60 C, 30-44 D, 30 altı E. Yüzdeyi ("Alan yüzdesi", nem yüzdesi) değil, puanı veya harfi kullan. Fotoğrafta görünmeyen, okunamayan veya üstü bir açılır kutuyla örtülü satırlar için null ver; tahmin etme. Sekmeli ekranlarda yalnızca seçili sekmenin değeri görünür; diğer sekmelere null ver.
+Anahtarlar ve cihazdaki adları: nem=Cilt nem içeriği, yag=Yağ, gozenek=Gözenek, siyah=Siyah noktalar, ypig=Yüzeysel pigment, karisik=Karışık noktalar, akne=Akne, koruyucu=Koruyucu ekran, kirisik=Kırışıklıklar, porf=Porphyrins, dpig=Derin pigment, kpig=Kahverengi pigment, pisi=Pigment ısı haritası, hkiz=Hassas kızarıklık haritası, hisi=Hassas ısı haritası, kollajen=Kollajen. Floresan ajan satırını yok say.
+Entegre analizde veya raporun başında 4 harfli bir cilt kodu (örn. ORNT) varsa "kod" alanına yaz, yoksa null.
+Yalnızca şu biçimde JSON döndür: {"kod": "....", "notlar": {"nem":"B","yag":"C","gozenek":null}, "not": "okunamayan veya emin olunamayan kısımlar hakkında en fazla bir kısa cümle"}. Örnekteki değerler yalnızca biçim içindir; fotoğrafta ne yazıyorsa onu ver.`;
+$('#photo').addEventListener('change',async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f||!sample)return;
+  const m=$('#photoMsg');m.textContent='Fotoğraf okunuyor…';
+  try{
+    const cv=await shrink(f,1600);const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',.85));
+    const v=await sample.json(PROMPT,{images:[blob]});
+    const sv=v&&typeof v==='object'?v.notlar||{}:{};let n=0;
+    for(const [k] of D){const x=String(sv[k]??'').trim().toUpperCase();if(G.includes(x)){st.g[k]=x;n++}}
+    const kod=v&&typeof v.kod==='string'?v.kod.trim().toUpperCase():'';
+    if(kod[0]==='O')st.type='yagli';else if(kod[0]==='D')st.type='kuru';
+    if(kod[1]==='S'||kod[1]==='R')st.sens=kod[1];
+    syncInputs();renderOut();
+    m.textContent=n?`${n} satır dolduruldu; lütfen ekranla karşılaştırıp kontrol edin.${v.not?' '+String(v.not).slice(0,200):''}`:'Ekranda değer okunamadı; seviyeleri elle seçin.';
+  }catch(err){m.textContent=err?.code==='rate_limited'?'Şu an çok fazla istek var; biraz sonra deneyin.':'Fotoğraf okunamadı; seviyeleri elle seçin.'}
+});
+
+/* ---------- görünüm ---------- */
+const VIEWS=['analiz','stok','ayarlar'];
+function route(){
+  const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'analiz';
+  for(const x of VIEWS){$('#v-'+x).hidden=x!==v;const t=$('#t-'+x);if(x===v)t.setAttribute('aria-current','page');else t.removeAttribute('aria-current')}
+}
+addEventListener('hashchange',route);
+function render(){renderOut();renderStock();renderSettings()}
+addEventListener('claude:export',e=>e.detail.setRows('#tbl',products().map(p=>({'Ürün':p.ad,'Marka':p.marka||'','Kategori':KN[p.kat]||'','Hedef sorunlar':(p.c||[]).map(c=>CN[c]).join(', '),'Cilt tipi':(p.t||[]).length?p.t.map(t=>TN[t]).join(', '):'Tümü','Fiyat':fmt(p.fiyat),'Stok':p.stok??''}))));
+
+route();syncInputs();render();
+
+const hot=window.claude?.hot;
+const boot=d=>{if(d&&d.g){st={g:{...d.g},type:TN[d.type]&&d.type!=='hassas'?d.type:'',sens:d.sens||'',goz:d.goz||0};syncInputs();renderOut()}};
+hot?.snapshot?.(()=>st);
+if(hot?.ready)hot.ready(boot);else boot(hot?.data);
+
+/* ---------- yerel kayıt (tablet sürümü) ---------- */
+const EMBED_V='2026-12-18';
+const EMBED=[{"id":"s-caudalie-vinopure-arindirici-jel-temizleyici","ad":"Vinopure Arındırıcı Jel Temizleyici","marka":"Caudalie","kat":"temizleyici","c":["yag","akne","gozenek","siyah"],"t":["karma","yagli"],"fiyat":"","stok":3,"not":"","irr":false,"one":false},{"id":"s-caudalie-vinopure-gozenek-sikilastirici-tonik","ad":"Vinopure Gözenek Sıkılaştırıcı Tonik","marka":"Caudalie","kat":"tonik","c":["gozenek","yag","siyah"],"t":["karma","yagli"],"fiyat":"","stok":3,"not":"","irr":false,"one":false},{"id":"s-caudalie-vinopure-akne-karsiti-salisilik-serum","ad":"Vinopure Akne Karşıtı Salisilik Serum","marka":"Caudalie","kat":"serum","c":["akne","siyah","gozenek","yag"],"t":["karma","yagli"],"fiyat":"","stok":3,"not":"Akşamları, temiz cilde ince bir kat","irr":true,"one":false},{"id":"s-caudalie-vinoclean-misel-temizleme-suyu","ad":"Vinoclean Misel Temizleme Suyu","marka":"Caudalie","kat":"tonik","c":["kizariklik"],"t":[],"fiyat":"","stok":3,"not":"","irr":false,"one":false},{"id":"s-caudalie-vinoclean-badem-temizleme-sutu","ad":"Vinoclean Badem Temizleme Sütü","marka":"Caudalie","kat":"temizleyici","c":["nem","kizariklik"],"t":["kuru","normal","hassas"],"fiyat":"","stok":2,"not":"","irr":false,"one":false},{"id":"s-caudalie-vinoclean-temizleme-yagi","ad":"Vinoclean Temizleme Yağı","marka":"Caudalie","kat":"temizleyici","c":["nem"],"t":["kuru","normal"],"fiyat":"","stok":2,"not":"Makyaj temizliğinde ilk adım","irr":false,"one":false},{"id":"s-caudalie-vinoclean-nemlendirici-tonik","ad":"Vinoclean Nemlendirici Tonik","marka":"Caudalie","kat":"tonik","c":["nem"],"t":["kuru","normal"],"fiyat":"","stok":2,"not":"","irr":false,"one":false},{"id":"s-caudalie-premier-cru-la-creme","ad":"Premier Cru La Crème","marka":"Caudalie","kat":"nemlendirici","c":["kirisiklik","elastik","leke","nem"],"t":["normal","karma"],"fiyat":"","stok":3,"not":"","irr":false,"one":false},{"id":"s-caudalie-premier-cru-la-creme-riche","ad":"Premier Cru La Crème Riche","marka":"Caudalie","kat":"nemlendirici","c":["kirisiklik","elastik","nem"],"t":["kuru"],"fiyat":"","stok":2,"not":"","irr":false,"one":false},{"id":"s-caudalie-premier-cru-serum","ad":"Premier Cru Serum","marka":"Caudalie","kat":"serum","c":["kirisiklik","elastik","leke"],"t":[],"fiyat":"","stok":2,"not":"","irr":false,"one":false},{"id":"s-caudalie-premier-cru-goz-kremi","ad":"Premier Cru Göz Kremi","marka":"Caudalie","kat":"goz","c":["gozalti","kirisiklik"],"t":[],"fiyat":"","stok":2,"not":"","irr":false,"one":false},{"id":"s-caudalie-resveratrol-lift-aninda-sikilastirici-serum","ad":"Resveratrol-Lift Anında Sıkılaştırıcı Serum","marka":"Caudalie","kat":"serum","c":["elastik","kirisiklik"],"t":[],"fiyat":"","stok":3,"not":"","irr":false,"one":false},{"id":"s-caudalie-resveratrol-lift-goz-cevresi-serumu","ad":"Resveratrol-Lift Göz Çevresi Serumu","marka":"Caudalie","kat":"goz","c":["gozalti","kirisiklik","elastik"],"t":[],"fiyat":"","stok":3,"not":"","irr":false,"one":false},{"id":"s-caudalie-resveratrol-lift-kasmir-sikilastirici-krem","ad":"Resveratrol-Lift Kaşmir Sıkılaştırıcı Krem","marka":"Caudalie","kat":"nemlendirici","c":["elastik","kirisiklik"],"t":["normal","karma"],"fiyat":"","stok":4,"not":"Gündüz","irr":false,"one":false},{"id":"s-caudalie-resveratrol-lift-gece-kremi","ad":"Resveratrol-Lift Gece Kremi","marka":"Caudalie","kat":"nemlendirici","c":["kirisiklik","elastik","nem"],"t":[],"fiyat":"","stok":4,"not":"Gece","irr":false,"one":false},{"id":"s-caudalie-resveratrol-lift-kasmir-fluid","ad":"Resveratrol-Lift Kaşmir Fluid","marka":"Caudalie","kat":"nemlendirici","c":["elastik","kirisiklik"],"t":["karma","yagli"],"fiyat":"","stok":2,"not":"","irr":false,"one":false},{"id":"s-caudalie-vinohydra-temizleme-jeli","ad":"VinoHydra Temizleme Jeli","marka":"Caudalie","kat":"temizleyici","c":["nem"],"t":[],"fiyat":"","stok":2,"not":"","irr":false,"one":false},{"id":"s-caudalie-vinohydra-nemlendirici-krem","ad":"VinoHydra Nemlendirici Krem","marka":"Caudalie","kat":"nemlendirici","c":["nem"],"t":[],"fiyat":"","stok":3,"not":"","irr":false,"one":false},{"id":"s-caudalie-vinohydra-nem-maskesi","ad":"VinoHydra Nem Maskesi","marka":"Caudalie","kat":"ozel","c":["nem"],"t":[],"fiyat":"","stok":2,"not":"Haftada 2-3 kez","irr":false,"one":false},{"id":"s-caudalie-vinoperfect-leke-karsiti-aydinlatici-serum","ad":"Vinoperfect Leke Karşıtı Aydınlatıcı Serum","marka":"Caudalie","kat":"serum","c":["leke"],"t":[],"fiyat":"","stok":3,"not":"Gündüz mutlaka güneş kremiyle","irr":false,"one":false},{"id":"s-caudalie-vinoperfect-niasinamidli-leke-karsiti-krem","ad":"Vinoperfect Niasinamidli Leke Karşıtı Krem","marka":"Caudalie","kat":"nemlendirici","c":["leke","nem"],"t":[],"fiyat":"","stok":3,"not":"","irr":false,"one":false},{"id":"s-caudalie-vinoperfect-glikolik-gece-kremi","ad":"Vinoperfect Glikolik Gece Kremi","marka":"Caudalie","kat":"nemlendirici","c":["leke"],"t":["normal","karma","yagli"],"fiyat":"","stok":2,"not":"Gece","irr":true,"one":false},{"id":"s-caudalie-instant-detox-maske","ad":"Instant Detox Maske","marka":"Caudalie","kat":"ozel","c":["gozenek","siyah","yag"],"t":["karma","yagli"],"fiyat":"","stok":3,"not":"Haftada 1-2 kez","irr":false,"one":false},{"id":"s-caudalie-arindirici-kil-maskesi","ad":"Arındırıcı Kil Maskesi","marka":"Caudalie","kat":"ozel","c":["gozenek","yag","siyah"],"t":["karma","yagli"],"fiyat":"","stok":2,"not":"Haftada 1-2 kez","irr":false,"one":false},{"id":"s-caudalie-vinosun-spf50-cok-yuksek-koruma-kremi","ad":"Vinosun SPF50+ Çok Yüksek Koruma Kremi","marka":"Caudalie","kat":"gunes","c":["leke"],"t":[],"fiyat":"","stok":4,"not":"","irr":false,"one":false},{"id":"s-bioderma-hydrabio-h2o-misel-su","ad":"Hydrabio H2O Misel Su","marka":"Bioderma","kat":"tonik","c":["nem"],"t":["kuru","normal"],"fiyat":"","stok":6,"not":"","irr":false,"one":false},{"id":"s-bioderma-pigmentbio-aydinlatici-kopuren-krem-temizleyici","ad":"Pigmentbio Aydınlatıcı Köpüren Krem Temizleyici","marka":"Bioderma","kat":"temizleyici","c":["leke"],"t":[],"fiyat":1989,"stok":3,"not":"","irr":false,"one":false},{"id":"s-bioderma-pigmentbio-h2o-misel-su","ad":"Pigmentbio H2O Misel Su","marka":"Bioderma","kat":"tonik","c":["leke"],"t":[],"fiyat":"","stok":4,"not":"","irr":false,"one":false},{"id":"s-bioderma-pigmentbio-sensitive-areas","ad":"Pigmentbio Sensitive Areas","marka":"Bioderma","kat":"ozel","c":["leke"],"t":[],"fiyat":"","stok":1,"not":"Koltuk altı, dirsek gibi bölgeler için","irr":false,"one":false},{"id":"s-bioderma-pigmentbio-daily-care-spf50","ad":"Pigmentbio Daily Care SPF50+","marka":"Bioderma","kat":"nemlendirici","c":["leke"],"t":[],"fiyat":2850,"stok":3,"not":"Gündüz kremi, SPF50+","irr":false,"one":false},{"id":"s-bioderma-pigmentbio-c-concentrate-serum","ad":"Pigmentbio C-Concentrate Serum","marka":"Bioderma","kat":"serum","c":["leke"],"t":[],"fiyat":"","stok":4,"not":"","irr":true,"one":false},{"id":"s-bioderma-pigmentbio-night-renewer","ad":"Pigmentbio Night Renewer","marka":"Bioderma","kat":"nemlendirici","c":["leke"],"t":[],"fiyat":3850,"stok":2,"not":"Gece","irr":true,"one":false},{"id":"s-bioderma-sensibio-h2o-misel-su","ad":"Sensibio H2O Misel Su","marka":"Bioderma","kat":"tonik","c":["kizariklik"],"t":["hassas","kuru","normal"],"fiyat":1580,"stok":6,"not":"","irr":false,"one":false},{"id":"s-bioderma-sensibio-ds-kopuren-jel","ad":"Sensibio DS+ Köpüren Jel","marka":"Bioderma","kat":"temizleyici","c":["kizariklik"],"t":["hassas"],"fiyat":"","stok":2,"not":"","irr":false,"one":false},{"id":"s-bioderma-sensibio-kopuren-jel","ad":"Sensibio Köpüren Jel","marka":"Bioderma","kat":"temizleyici","c":["kizariklik"],"t":["hassas","kuru","normal"],"fiyat":"","stok":1,"not":"","irr":false,"one":false},{"id":"s-bioderma-sensibio-defensive-rich","ad":"Sensibio Defensive Rich","marka":"Bioderma","kat":"nemlendirici","c":["kizariklik","nem"],"t":["kuru","hassas"],"fiyat":"","stok":3,"not":"","irr":false,"one":false},{"id":"s-bioderma-sensibio-defensive","ad":"Sensibio Defensive","marka":"Bioderma","kat":"nemlendirici","c":["kizariklik"],"t":["hassas","normal","karma"],"fiyat":"","stok":3,"not":"","irr":false,"one":false},{"id":"s-bioderma-sensibio-ar-krem","ad":"Sensibio AR+ Krem","marka":"Bioderma","kat":"nemlendirici","c":["kizariklik"],"t":["hassas"],"fiyat":"","stok":3,"not":"","irr":false,"one":false},{"id":"s-bioderma-cicabio-creme","ad":"Cicabio Crème+","marka":"Bioderma","kat":"ozel","c":["kizariklik","nem"],"t":[],"fiyat":850,"stok":2,"not":"Tahriş olmuş bölgeye onarıcı bakım","irr":false,"one":false},{"id":"s-bioderma-cicabio-creme-spf50","ad":"Cicabio Crème+ SPF50+","marka":"Bioderma","kat":"ozel","c":["kizariklik","leke"],"t":[],"fiyat":1380,"stok":2,"not":"Gündüz, iz ve leke riskine karşı","irr":false,"one":false},{"id":"s-bioderma-sebium-lotion","ad":"Sébium Lotion","marka":"Bioderma","kat":"tonik","c":["yag","gozenek"],"t":["karma","yagli"],"fiyat":"","stok":3,"not":"","irr":false,"one":false},{"id":"s-bioderma-sebium-h2o-misel-su","ad":"Sébium H2O Misel Su","marka":"Bioderma","kat":"tonik","c":["yag"],"t":["karma","yagli"],"fiyat":"","stok":2,"not":"","irr":false,"one":false},{"id":"s-bioderma-sebium-kopuren-jel","ad":"Sébium Köpüren Jel","marka":"Bioderma","kat":"temizleyici","c":["akne","yag","siyah","gozenek"],"t":["karma","yagli"],"fiyat":"","stok":3,"not":"","irr":false,"one":false},{"id":"s-bioderma-sebium-kerato-jel-krem","ad":"Sébium Kerato+ Jel Krem","marka":"Bioderma","kat":"serum","c":["akne","siyah","leke"],"t":["karma","yagli"],"fiyat":1429,"stok":3,"not":"","irr":true,"one":false},{"id":"s-bioderma-sebium-pore-refiner","ad":"Sébium Pore Refiner","marka":"Bioderma","kat":"serum","c":["gozenek","yag"],"t":["karma","yagli"],"fiyat":1320,"stok":3,"not":"","irr":false,"one":false},{"id":"s-bioderma-sebium-mat-control","ad":"Sébium Mat Control","marka":"Bioderma","kat":"nemlendirici","c":["yag","gozenek"],"t":["karma","yagli"],"fiyat":1320,"stok":3,"not":"","irr":false,"one":false},{"id":"s-bioderma-sebium-hydra","ad":"Sébium Hydra","marka":"Bioderma","kat":"nemlendirici","c":["nem","akne"],"t":["karma","yagli"],"fiyat":"","stok":2,"not":"Akne tedavisi kurutuyorsa","irr":false,"one":false},{"id":"s-bioderma-sebium-kerato-cover-renkli","ad":"Sébium Kerato+ Cover (renkli)","marka":"Bioderma","kat":"nemlendirici","c":["akne","siyah"],"t":["karma","yagli"],"fiyat":1550,"stok":2,"not":"","irr":false,"one":false},{"id":"s-bioderma-sebium-kerato-spf30","ad":"Sébium Kerato+ SPF30","marka":"Bioderma","kat":"gunes","c":["akne","leke","yag"],"t":["karma","yagli"],"fiyat":1550,"stok":3,"not":"","irr":false,"one":false},{"id":"s-bioderma-atoderm-intensive-pain","ad":"Atoderm Intensive Pain","marka":"Bioderma","kat":"temizleyici","c":["nem"],"t":["kuru"],"fiyat":719,"stok":4,"not":"Yüz ve vücut","irr":false,"one":false},{"id":"s-bioderma-atoderm-creme-ultra","ad":"Atoderm Crème Ultra","marka":"Bioderma","kat":"nemlendirici","c":["nem"],"t":["kuru","normal"],"fiyat":799,"stok":4,"not":"Yüz ve vücut","irr":false,"one":false},{"id":"s-bioderma-atoderm-ad-intensive-baume","ad":"Atoderm AD Intensive Baume","marka":"Bioderma","kat":"nemlendirici","c":["nem","kizariklik"],"t":["kuru"],"fiyat":1759,"stok":4,"not":"Çok kuru cilt, yüz ve vücut","irr":false,"one":false},{"id":"s-bioderma-atoderm-intensive-eye","ad":"Atoderm Intensive Eye","marka":"Bioderma","kat":"goz","c":["gozalti","kizariklik"],"t":[],"fiyat":"","stok":4,"not":"","irr":false,"one":false},{"id":"s-bioderma-photoderm-creme-spf50","ad":"Photoderm Crème SPF50+","marka":"Bioderma","kat":"gunes","c":["leke"],"t":["kuru","hassas"],"fiyat":1199,"stok":3,"not":"","irr":false,"one":false},{"id":"s-bioderma-photoderm-mineral-fluide-spf50","ad":"Photoderm Mineral Fluide SPF50+","marka":"Bioderma","kat":"gunes","c":["kizariklik"],"t":["hassas"],"fiyat":1999,"stok":2,"not":"","irr":false,"one":false},{"id":"s-bioderma-photoderm-akn-mat-spf30","ad":"Photoderm AKN Mat SPF30","marka":"Bioderma","kat":"gunes","c":["akne","yag"],"t":["karma","yagli"],"fiyat":1199,"stok":2,"not":"","irr":false,"one":false},{"id":"s-bioderma-photoderm-cover-touch-mineral-spf50","ad":"Photoderm Cover Touch Mineral SPF50+","marka":"Bioderma","kat":"gunes","c":["yag","leke"],"t":["karma","yagli"],"fiyat":1499,"stok":2,"not":"Renkli","irr":false,"one":false},{"id":"s-bioderma-photoderm-spot-age-spf50","ad":"Photoderm Spot-Age SPF50+","marka":"Bioderma","kat":"gunes","c":["leke","kirisiklik"],"t":[],"fiyat":"","stok":1,"not":"","irr":false,"one":false},{"id":"s-bioderma-photoderm-xdefense-ultra-fluid-spf50","ad":"Photoderm XDefense Ultra-Fluid SPF50+","marka":"Bioderma","kat":"gunes","c":["leke"],"t":[],"fiyat":1300,"stok":8,"not":"","irr":false,"one":false},{"id":"s-bioderma-photoderm-m-spf50","ad":"Photoderm M SPF50+","marka":"Bioderma","kat":"gunes","c":["leke"],"t":[],"fiyat":1299,"stok":3,"not":"Gebelik lekelerine eğilimli cilt","irr":false,"one":false},{"id":"s-avene-eau-thermale-termal-su-spreyi","ad":"Eau Thermale Termal Su Spreyi","marka":"Avène","kat":"tonik","c":["kizariklik"],"t":[],"fiyat":380,"stok":4,"not":"","irr":false,"one":false},{"id":"s-avene-lotion-tonique-apaisante-yatistirici-tonik","ad":"Lotion Tonique Apaisante (yatıştırıcı tonik)","marka":"Avène","kat":"tonik","c":["kizariklik","nem"],"t":["kuru","hassas"],"fiyat":1050,"stok":2,"not":"","irr":false,"one":false},{"id":"s-avene-cleanance-comedomed-peeling-krem","ad":"Cleanance Comedomed Peeling Krem","marka":"Avène","kat":"ozel","c":["akne","siyah"],"t":["karma","yagli"],"fiyat":1350,"stok":2,"not":"","irr":true,"one":false},{"id":"s-avene-cleanance-comedomed-yogun-bakim","ad":"Cleanance Comedomed+ Yoğun Bakım","marka":"Avène","kat":"serum","c":["akne"],"t":["karma","yagli"],"fiyat":1350,"stok":2,"not":"","irr":false,"one":false},{"id":"s-avene-cleanance-comedomed-serum","ad":"Cleanance Comedomed Serum","marka":"Avène","kat":"serum","c":["akne","siyah"],"t":["karma","yagli"],"fiyat":3250,"stok":2,"not":"","irr":false,"one":false},{"id":"s-avene-dermabsolu-gece-kremi","ad":"DermAbsolu Gece Kremi","marka":"Avène","kat":"nemlendirici","c":["elastik","kirisiklik"],"t":[],"fiyat":"","stok":1,"not":"Gece","irr":false,"one":false},{"id":"s-avene-dermabsolu-goz-cevresi","ad":"DermAbsolu Göz Çevresi","marka":"Avène","kat":"goz","c":["gozalti","kirisiklik"],"t":[],"fiyat":3600,"stok":2,"not":"","irr":false,"one":false},{"id":"s-avene-dermabsolu-konsantre-serum","ad":"DermAbsolu Konsantre Serum","marka":"Avène","kat":"serum","c":["elastik","kirisiklik"],"t":[],"fiyat":4300,"stok":2,"not":"","irr":false,"one":false},{"id":"s-avene-mineral-renkli-fluid-spf50","ad":"Mineral Renkli Fluid SPF50+","marka":"Avène","kat":"gunes","c":["kizariklik"],"t":["hassas"],"fiyat":1300,"stok":2,"not":"","irr":false,"one":false},{"id":"s-avene-hydrance-legere","ad":"Hydrance Légère","marka":"Avène","kat":"nemlendirici","c":["nem"],"t":["normal","karma"],"fiyat":"","stok":2,"not":"","irr":false,"one":false},{"id":"s-avene-hydrance-riche","ad":"Hydrance Riche","marka":"Avène","kat":"nemlendirici","c":["nem"],"t":["kuru"],"fiyat":2000,"stok":2,"not":"","irr":false,"one":false},{"id":"s-avene-cicalfate-onarici-serum","ad":"Cicalfate+ Onarıcı Serum","marka":"Avène","kat":"serum","c":["kizariklik"],"t":[],"fiyat":3100,"stok":2,"not":"","irr":false,"one":false},{"id":"s-avene-hyaluron-activ-retinal-0-05-goz-ve-dudak","ad":"Hyaluron Activ Retinal 0.05% Göz ve Dudak","marka":"Avène","kat":"goz","c":["kirisiklik","gozalti"],"t":[],"fiyat":"","stok":2,"not":"Gece","irr":true,"one":false},{"id":"s-avene-hyaluron-activ-retinal-0-1-lifting-krem","ad":"Hyaluron Activ Retinal 0.1% Lifting Krem","marka":"Avène","kat":"nemlendirici","c":["kirisiklik","elastik"],"t":[],"fiyat":"","stok":2,"not":"Gece","irr":true,"one":false},{"id":"s-avene-hyaluron-activ-10-heksapeptit-serum","ad":"Hyaluron Activ %10 Heksapeptit Serum","marka":"Avène","kat":"serum","c":["kirisiklik","elastik"],"t":[],"fiyat":5600,"stok":2,"not":"","irr":false,"one":false},{"id":"s-ducray-keracnyl-kopuren-jel","ad":"Keracnyl Köpüren Jel","marka":"Ducray","kat":"temizleyici","c":["akne","yag"],"t":["karma","yagli"],"fiyat":"","stok":2,"not":"","irr":false,"one":false},{"id":"s-dermoskin-celeritt-spf25-leke-kremi","ad":"Celeritt SPF25 Leke Kremi","marka":"Dermoskin","kat":"ozel","c":["leke"],"t":[],"fiyat":"","stok":2,"not":"","irr":false,"one":false},{"id":"s-dermoskin-glikolik-asit-15-krem","ad":"Glikolik Asit %15 Krem","marka":"Dermoskin","kat":"ozel","c":["leke","akne"],"t":["normal","karma","yagli"],"fiyat":"","stok":1,"not":"Gece","irr":true,"one":false},{"id":"s-dermoskin-ac-gun-arindirici-maske","ad":"AC Gün Arındırıcı Maske","marka":"Dermoskin","kat":"ozel","c":["gozenek","siyah"],"t":["karma","yagli"],"fiyat":"","stok":2,"not":"","irr":false,"one":false},{"id":"s-the-purest-solutions-purifying-oil-cleanser","ad":"Purifying Oil Cleanser","marka":"The Purest Solutions","kat":"temizleyici","c":["nem"],"t":[],"fiyat":1050,"stok":1,"not":"","irr":false,"one":false},{"id":"s-cerave-kopuren-temizleyici","ad":"Köpüren Temizleyici","marka":"CeraVe","kat":"temizleyici","c":["yag"],"t":["normal","karma","yagli"],"fiyat":"","stok":2,"not":"","irr":false,"one":false},{"id":"s-cerave-nemlendirici-krem","ad":"Nemlendirici Krem","marka":"CeraVe","kat":"nemlendirici","c":["nem"],"t":["kuru","normal"],"fiyat":"","stok":2,"not":"Yüz ve vücut","irr":false,"one":false},{"id":"s-la-roche-posay-effaclar-temizleme-jeli","ad":"Effaclar Temizleme Jeli","marka":"La Roche-Posay","kat":"temizleyici","c":["yag","akne"],"t":["karma","yagli"],"fiyat":"","stok":2,"not":"","irr":false,"one":false},{"id":"s-la-roche-posay-cicaplast-baume-b5","ad":"Cicaplast Baume B5+","marka":"La Roche-Posay","kat":"ozel","c":["kizariklik","nem"],"t":[],"fiyat":"","stok":2,"not":"Onarıcı","irr":false,"one":false},{"id":"s-la-roche-posay-anthelios-uvmune-400-spf50","ad":"Anthelios UVmune 400 SPF50+","marka":"La Roche-Posay","kat":"gunes","c":["leke"],"t":[],"fiyat":"","stok":2,"not":"","irr":false,"one":false},{"id":"s-topicrem-mela-leke-karsiti-gece-kremi","ad":"Mela Leke Karşıtı Gece Kremi","marka":"Topicrem","kat":"nemlendirici","c":["leke"],"t":[],"fiyat":"","stok":2,"not":"Gece","irr":true,"one":false},{"id":"s-topicrem-mela-leke-karsiti-gunduz-kremi","ad":"Mela Leke Karşıtı Gündüz Kremi","marka":"Topicrem","kat":"nemlendirici","c":["leke"],"t":[],"fiyat":"","stok":2,"not":"Gündüz","irr":false,"one":false},{"id":"s-topicrem-mela-aydinlatici-serum","ad":"Mela Aydınlatıcı Serum","marka":"Topicrem","kat":"serum","c":["leke"],"t":[],"fiyat":"","stok":1,"not":"","irr":false,"one":false},{"id":"s-topicrem-ac-control-nemlendirici-krem","ad":"AC Control Nemlendirici Krem","marka":"Topicrem","kat":"nemlendirici","c":["nem","akne"],"t":["karma","yagli"],"fiyat":"","stok":3,"not":"Akne tedavisi kurutuyorsa","irr":false,"one":false},{"id":"s-topicrem-hydra-hafif-aydinlatici-krem","ad":"Hydra+ Hafif Aydınlatıcı Krem","marka":"Topicrem","kat":"nemlendirici","c":["nem"],"t":["normal","karma"],"fiyat":"","stok":2,"not":"","irr":false,"one":false},{"id":"s-topicrem-cica-yatistirici-krem","ad":"Cica+ Yatıştırıcı Krem","marka":"Topicrem","kat":"ozel","c":["kizariklik"],"t":["hassas"],"fiyat":"","stok":1,"not":"","irr":false,"one":false},{"id":"s-shiniq-daily-dengeleyici-temizleme-kopugu","ad":"Daily Dengeleyici Temizleme Köpüğü","marka":"Shiniq","kat":"temizleyici","c":[],"t":[],"fiyat":"","stok":4,"not":"","irr":false,"one":false},{"id":"s-shiniq-daily-dengeleyici-tonik","ad":"Daily Dengeleyici Tonik","marka":"Shiniq","kat":"tonik","c":[],"t":[],"fiyat":"","stok":3,"not":"","irr":false,"one":false},{"id":"s-shiniq-daily-enzim-peeling-pudrasi","ad":"Daily Enzim Peeling Pudrası","marka":"Shiniq","kat":"ozel","c":["gozenek","leke"],"t":["normal","karma"],"fiyat":"","stok":1,"not":"Haftada 1-2 kez","irr":false,"one":false},{"id":"s-shiniq-sebum-gozenek-sikilastirici-tonik","ad":"Sebum Gözenek Sıkılaştırıcı Tonik","marka":"Shiniq","kat":"tonik","c":["gozenek","yag","akne"],"t":["karma","yagli"],"fiyat":"","stok":4,"not":"","irr":false,"one":false},{"id":"s-shiniq-sebum-gozenek-arindirici-peeling","ad":"Sebum Gözenek Arındırıcı Peeling","marka":"Shiniq","kat":"ozel","c":["gozenek","siyah"],"t":["karma","yagli"],"fiyat":"","stok":3,"not":"Haftada 1-2 kez","irr":false,"one":false},{"id":"s-shiniq-sebum-anti-blemish-expert","ad":"Sebum Anti-Blemish Expert","marka":"Shiniq","kat":"serum","c":["akne","yag"],"t":["karma","yagli"],"fiyat":"","stok":2,"not":"","irr":false,"one":false},{"id":"s-shiniq-sebum-anti-acnerose-expert","ad":"Sebum Anti-Acnerose Expert","marka":"Shiniq","kat":"ozel","c":["akne","kizariklik"],"t":["karma","yagli","hassas"],"fiyat":"","stok":2,"not":"","irr":false,"one":false},{"id":"s-shiniq-sensitive-temizleme-kopugu","ad":"Sensitive Temizleme Köpüğü","marka":"Shiniq","kat":"temizleyici","c":["kizariklik"],"t":["hassas"],"fiyat":"","stok":3,"not":"","irr":false,"one":false},{"id":"s-shiniq-sensitive-anti-redness-bakim-kremi","ad":"Sensitive Anti-Redness Bakım Kremi","marka":"Shiniq","kat":"nemlendirici","c":["kizariklik"],"t":["hassas"],"fiyat":"","stok":3,"not":"","irr":false,"one":false},{"id":"s-shiniq-sensitive-anti-redness-yogun-serum","ad":"Sensitive Anti-Redness Yoğun Serum","marka":"Shiniq","kat":"serum","c":["kizariklik"],"t":["hassas"],"fiyat":"","stok":2,"not":"","irr":false,"one":false},{"id":"s-shiniq-sensitive-goz-cevresi-kremi","ad":"Sensitive Göz Çevresi Kremi","marka":"Shiniq","kat":"goz","c":["gozalti","kizariklik"],"t":["hassas"],"fiyat":"","stok":2,"not":"","irr":false,"one":false},{"id":"s-shiniq-sd-care-yatistirici-krem","ad":"SD Care Yatıştırıcı Krem","marka":"Shiniq","kat":"ozel","c":["kizariklik"],"t":["hassas"],"fiyat":"","stok":2,"not":"","irr":false,"one":false},{"id":"s-shiniq-repair-onarici-koruyucu-krem","ad":"Repair Onarıcı Koruyucu Krem","marka":"Shiniq","kat":"nemlendirici","c":["kizariklik","nem"],"t":["hassas"],"fiyat":"","stok":2,"not":"","irr":false,"one":false},{"id":"s-shiniq-ad-care-temizleme-jeli","ad":"AD Care Temizleme Jeli","marka":"Shiniq","kat":"temizleyici","c":["nem","kizariklik"],"t":["kuru","hassas"],"fiyat":"","stok":3,"not":"Yüz ve vücut","irr":false,"one":false},{"id":"s-shiniq-ad-care-besleyici-balm","ad":"AD Care Besleyici Balm","marka":"Shiniq","kat":"nemlendirici","c":["nem"],"t":["kuru"],"fiyat":"","stok":3,"not":"Yüz ve vücut","irr":false,"one":false},{"id":"s-shiniq-hydra-booster-serum","ad":"Hydra Booster Serum","marka":"Shiniq","kat":"serum","c":["nem"],"t":[],"fiyat":"","stok":3,"not":"","irr":false,"one":false},{"id":"s-shiniq-hydra-goz-cevresi-kremi","ad":"Hydra Göz Çevresi Kremi","marka":"Shiniq","kat":"goz","c":["gozalti","nem"],"t":[],"fiyat":"","stok":3,"not":"","irr":false,"one":false},{"id":"s-shiniq-hydra-light-nemlendirici-krem","ad":"Hydra Light Nemlendirici Krem","marka":"Shiniq","kat":"nemlendirici","c":["nem"],"t":["normal","karma"],"fiyat":"","stok":2,"not":"","irr":false,"one":false},{"id":"s-shiniq-hydra-rich-nemlendirici-krem","ad":"Hydra Rich Nemlendirici Krem","marka":"Shiniq","kat":"nemlendirici","c":["nem"],"t":["kuru"],"fiyat":"","stok":2,"not":"","irr":false,"one":false},{"id":"s-shiniq-hydra-deep-moisture-therapy","ad":"Hydra Deep Moisture Therapy","marka":"Shiniq","kat":"nemlendirici","c":["nem"],"t":["kuru"],"fiyat":"","stok":2,"not":"","irr":false,"one":false},{"id":"s-shiniq-hydra-bb-krem-spf30","ad":"Hydra BB Krem SPF30","marka":"Shiniq","kat":"nemlendirici","c":["nem"],"t":[],"fiyat":"","stok":2,"not":"Renkli, açık ve orta ton","irr":false,"one":false},{"id":"s-shiniq-uv-defense-melting-cream-spf50","ad":"UV Defense Melting Cream SPF50+","marka":"Shiniq","kat":"gunes","c":["nem"],"t":["kuru"],"fiyat":"","stok":2,"not":"","irr":false,"one":false},{"id":"s-shiniq-uv-defense-fluid-spf50","ad":"UV Defense Fluid SPF50+","marka":"Shiniq","kat":"gunes","c":[],"t":["normal","karma"],"fiyat":"","stok":2,"not":"","irr":false,"one":false},{"id":"s-shiniq-uv-defense-matlastirici-spf50","ad":"UV Defense Matlaştırıcı SPF50+","marka":"Shiniq","kat":"gunes","c":["yag","akne"],"t":["karma","yagli"],"fiyat":"","stok":2,"not":"","irr":false,"one":false},{"id":"s-shiniq-uv-defense-leke-karsiti-spf50","ad":"UV Defense Leke Karşıtı SPF50+","marka":"Shiniq","kat":"gunes","c":["leke"],"t":[],"fiyat":"","stok":2,"not":"","irr":false,"one":false},{"id":"s-shiniq-uv-defense-yatistirici-renkli-spf50","ad":"UV Defense Yatıştırıcı Renkli SPF50+","marka":"Shiniq","kat":"gunes","c":["kizariklik"],"t":["hassas"],"fiyat":"","stok":2,"not":"","irr":false,"one":false},{"id":"s-shiniq-repair-koruyucu-krem-spf50","ad":"Repair Koruyucu Krem SPF50+","marka":"Shiniq","kat":"gunes","c":["kizariklik"],"t":["hassas"],"fiyat":"","stok":2,"not":"","irr":false,"one":false},{"id":"s-cosmed-sun-essential-spf50-mineral","ad":"Sun Essential SPF50+ Mineral","marka":"Cosmed","kat":"gunes","c":["kizariklik"],"t":["hassas"],"fiyat":850,"stok":2,"not":"","irr":false,"one":false},{"id":"s-cosmed-ultrasense-nazik-temizleme-kopugu","ad":"Ultrasense Nazik Temizleme Köpüğü","marka":"Cosmed","kat":"temizleyici","c":["kizariklik"],"t":["hassas"],"fiyat":700,"stok":2,"not":"","irr":false,"one":false},{"id":"s-cosmed-sd-plus-dengeleyici-yuz-ve-vucut-temizleyici","ad":"SD Plus Dengeleyici Yüz ve Vücut Temizleyici","marka":"Cosmed","kat":"temizleyici","c":["yag","kizariklik"],"t":["karma","yagli"],"fiyat":879,"stok":2,"not":"","irr":false,"one":false},{"id":"s-cosmed-day-to-day-mineral-tonik","ad":"Day to Day Mineral Tonik","marka":"Cosmed","kat":"tonik","c":["nem"],"t":[],"fiyat":1000,"stok":2,"not":"","irr":false,"one":false},{"id":"s-cosmed-day-to-day-vanilyali-nem-maskesi","ad":"Day to Day Vanilyalı Nem Maskesi","marka":"Cosmed","kat":"ozel","c":["nem"],"t":[],"fiyat":1000,"stok":2,"not":"Haftada 2-3 kez","irr":false,"one":false},{"id":"s-cosmed-alight-enzim-peeling-pudrasi","ad":"Alight Enzim Peeling Pudrası","marka":"Cosmed","kat":"ozel","c":["leke"],"t":[],"fiyat":"","stok":1,"not":"Haftada 1-2 kez","irr":false,"one":false},{"id":"s-cosmed-alight-c-vitamini-serum","ad":"Alight C Vitamini Serum","marka":"Cosmed","kat":"serum","c":["leke"],"t":[],"fiyat":"","stok":2,"not":"Gündüz güneş kremiyle","irr":false,"one":false},{"id":"s-cosmed-skinologist-no-2-10-azelaik-asit","ad":"Skinologist No.2 %10 Azelaik Asit","marka":"Cosmed","kat":"serum","c":["kizariklik","akne","leke"],"t":[],"fiyat":"","stok":2,"not":"","irr":false,"one":false},{"id":"s-cosmed-skinologist-no-3-2-bha","ad":"Skinologist No.3 %2 BHA","marka":"Cosmed","kat":"serum","c":["siyah","gozenek","akne","yag"],"t":["karma","yagli"],"fiyat":1700,"stok":3,"not":"Akşamları","irr":true,"one":false},{"id":"s-cosmed-skinologist-no-5-salisilik-kukurt-maske","ad":"Skinologist No.5 Salisilik Kükürt Maske","marka":"Cosmed","kat":"ozel","c":["akne","yag"],"t":["karma","yagli"],"fiyat":1350,"stok":2,"not":"Haftada 1-2 kez","irr":true,"one":false},{"id":"s-cosmed-atopia-koruyucu-nemlendirici-krem","ad":"Atopia Koruyucu Nemlendirici Krem","marka":"Cosmed","kat":"nemlendirici","c":["nem"],"t":["kuru"],"fiyat":800,"stok":5,"not":"Yüz ve vücut","irr":false,"one":false}];
+const LSV='cilt.liste.surum';
+mode='local';
+{const ls=lsGet(LSP,null),cp=()=>EMBED.map(p=>JSON.parse(JSON.stringify(p)));
+ if(!Array.isArray(ls)||!ls.length){saved=cp();lsSet(LSP,saved);lsSet(LSV,EMBED_V)}
+ else{saved=ls;
+  if(EMBED.length&&lsGet(LSV,'')!==EMBED_V){
+   $('#newListTxt').textContent='Yeni ürün listesi geldi ('+EMBED.length+' ürün). Yüklensin mi? Aynı ürünlerde sizin girdiğiniz stok sayıları korunur.';
+   $('#newList').hidden=false;
+   $('#newListYes').onclick=()=>{const old={};saved.forEach(p=>{old[p.id]=p});
+     saved=cp().map(p=>old[p.id]?Object.assign(p,{stok:old[p.id].stok}):p);
+     lsSet(LSP,saved);lsSet(LSV,EMBED_V);$('#newList').hidden=true;render();toast('Yeni liste yüklendi: '+saved.length+' ürün')};
+   $('#newListNo').onclick=()=>{lsSet(LSV,EMBED_V);$('#newList').hidden=true};
+  }}
+}
+$('#dbMsg').textContent='Stok bu tablette saklanıyor. Yedek için Ayarlar > Excel için kopyala.';
+render();
+}
+</script>
+</body>
+</html>
